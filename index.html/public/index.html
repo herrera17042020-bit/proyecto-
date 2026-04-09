@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>El Mediterráneo - Restaurante</title>
+  <style>
+    /* 🎨 ESTILOS GENERALES */
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #fff8e1, #f0e0b6);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      max-width: 420px;
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.1);
+      height: 95vh;
+      overflow: hidden;
+      animation: fadeIn 0.5s ease;
+      position: relative;
+    }
+
+    .active { display: block; }
+
+    @keyframes fadeIn {
+      from {opacity: 0; transform: translateY(10px);}
+      to {opacity: 1; transform: translateY(0);}
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      background-color: #b7791f;
+      color: white;
+      /* Más padding para que el nombre sea más grande y los botones quepan */
+      padding: 18px 16px;
+      text-align: center;
+      font-weight: bold;
+      border-radius: 10px 10px 0 0;
+      /* Aumentamos el tamaño del nombre del restaurante */
+      font-size: 20px;
+      min-height: 64px;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      /* Alinear al inicio para permitir que acciones se apilen verticalmente */
+      align-items: flex-start;
+    }
+
+    .header-title {
+      flex: 1;
+      text-align: center;
+      font-size: 20px;
+      color: white;
+    }
+
+    .logout-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: none;
+      border: none;
+      color: white;
+      cursor: pointer;
+      /* Igualar tamaño y área táctil a .checkout sin cambiar colores */
+      padding: 10px 14px;
+      font-size: 14px;
+      width: 160px;
+      min-height: 44px;
+      border-radius: 8px;
+    }
+
+    .header-actions {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: flex-end;
+      margin-top: 6px;
+    }
+
+    .content {
+      padding: 10px 15px;
+      /* Dejar espacio extra en la parte inferior para que el botón fijo no cubra los pedidos */
+      padding-bottom: 130px;
+      height: calc(95vh - 60px);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #b7791f #fff8e1;
+      margin-bottom: 60px;
+    }
+
+    .menu-section {
+      margin: 15px 0;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #b7791f;
+      margin-bottom: 10px;
+      border-bottom: 2px solid #b7791f;
+      padding-bottom: 4px;
+    }
+
+    .menu-list {
+      /* Cambiado a lista vertical de cartas */
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-bottom: 10px;
+      scrollbar-width: thin;
+      scrollbar-color: #b7791f #fff8e1;
+    }
+
+    /* Barra de secciones (categorías) horizontal */
+    .sections-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 8px 4px;
+      margin-bottom: 12px;
+    }
+
+    .section-btn {
+      background: transparent;
+      border: 1px solid rgba(183,121,31,0.15);
+      color: #b7791f;
+      padding: 8px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .section-btn.active {
+      background: #b7791f;
+      color: white;
+      border-color: #b7791f;
+    }
+
+    /* Mostrar/ocultar secciones con transición */
+    .menu-section {
+      display: block; /* siempre en el flujo, usamos max-height/opacity para animar */
+      opacity: 0;
+      transform: translateY(8px);
+      max-height: 0;
+      overflow: hidden;
+      transition: opacity 260ms ease, transform 260ms ease, max-height 360ms ease;
+      will-change: opacity, transform, max-height;
+    }
+
+    .menu-section.active {
+      opacity: 1;
+      transform: translateY(0);
+      max-height: 5000px; /* suficientemente grande para el contenido */
+    }
+
+    .menu-list::-webkit-scrollbar {
+      height: 6px;
+    }
+    .menu-list::-webkit-scrollbar-thumb {
+      background: #b7791f;
+      border-radius: 4px;
+    }
+
+    /* Cartas verticales para productos */
+    .menu-item {
+      background: #fff9e8;
+      border-radius: 10px;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.08);
+      padding: 10px;
+      width: 100%;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .menu-item img {
+      width: 120px;
+      height: 90px;
+      object-fit: cover;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+
+    .menu-item .info {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .menu-item strong {
+      color: #333;
+      font-size: 15px;
+    }
+
+    .menu-item span {
+      color: #777;
+      font-size: 13px;
+    }
+
+    .menu-item .actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .menu-item button {
+      background-color: #ffb74d;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 13px;
+      color: white;
+      cursor: pointer;
+    }
+
+    .menu-item button:hover {
+      background-color: #ff9800;
+    }
+
+    /* 🛒 CARRITO */
+    .cart {
+      background: linear-gradient(180deg, #fffaf0 0%, #fff3e0 60%);
+      padding: 16px;
+      border-radius: 12px;
+      box-shadow: 0 6px 18px rgba(183,121,31,0.12);
+      margin-top: 16px;
+      font-size: 14px;
+      /* Asegurar que el carrito esté encima de elementos superpuestos */
+      position: relative;
+      z-index: 20;
+      border: 1px solid rgba(183,121,31,0.08);
+      background-image: radial-gradient(circle at 10% 10%, rgba(183,121,31,0.03), transparent 20%);
+    }
+
+    
+      /* Botón flotante del carrito */
+      .floating-cart-button {
+        position: fixed;
+        right: 18px;
+        bottom: 18px;
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: #28a745;
+        color: white;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+        border: none;
+        cursor: pointer;
+        z-index: 300;
+        font-size: 20px;
+      }
+
+      /* Draggable helpers */
+      .floating-cart-button { touch-action: none; user-select: none; cursor: grab; }
+      .floating-cart-button.dragging { cursor: grabbing; }
+      .cart-panel .panel-header { touch-action: none; user-select: none; cursor: move; }
+    
+      .floating-cart-button .badge {
+        position: absolute;
+        top: -6px;
+        right: -6px;
+        background: #d9534f;
+        color: white;
+        width: 20px;
+        height: 20px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        font-size: 12px;
+        font-weight: 700;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+      }
+    
+      /* Panel lateral del carrito (sección nueva) */
+      .cart-panel {
+        position: fixed;
+        right: 0;
+        top: 0;
+        height: 100vh;
+        width: 340px;
+        max-width: 100%;
+        background: #fff;
+        box-shadow: -10px 0 30px rgba(0,0,0,0.15);
+        transform: translateX(100%);
+        transition: transform 0.28s ease;
+        z-index: 400;
+        display: flex;
+        flex-direction: column;
+        padding: 14px;
+      }
+    
+      .cart-panel.open { transform: translateX(0); }
+    
+      .cart-panel .panel-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+      }
+    
+      .cart-panel .panel-items { display:flex; flex-direction: column; gap:8px; overflow-y:auto; }
+    
+      .cart-panel .panel-footer { margin-top: auto; }
+      .floating-total {
+        margin-top: 10px;
+        text-align: right;
+        font-weight: bold;
+      }
+
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      background: linear-gradient(90deg, #ffffff 0%, #fffdf6 100%);
+      padding: 10px 12px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(183,121,31,0.06);
+      color: #222;
+      border-left: 6px solid rgba(183,121,31,0.14);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .cart-item:hover { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(183,121,31,0.12); }
+
+    .cart-item .name { font-weight:600; color:#333; max-width: 140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+    .cart-item .qty-controls button { background:#fff; border:1px solid rgba(183,121,31,0.12); color:#b7791f; width:30px; height:30px; border-radius:6px; cursor:pointer; }
+
+    .cart-item .qty-controls span { min-width:20px; text-align:center; display:inline-block; }
+
+    .cart-item div {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .cart-item button {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border-radius: 6px;
+    }
+
+    .total {
+      text-align: right;
+      font-weight: bold;
+      font-size: 16px;
+      margin-top: 10px;
+      color: #333;
+    }
+
+    /* Estilos para botones del panel/checkout (verde) */
+    .floating-checkout {
+      background: linear-gradient(90deg,#4cd964,#34c759);
+      color: white;
+      border: none;
+      padding: 10px 12px;
+      border-radius: 10px;
+      width: 100%;
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(52,199,89,0.18);
+      cursor: pointer;
+    }
+
+    .floating-checkout:hover { transform: translateY(-2px); filter: brightness(0.96); }
+
+    .checkout { background: linear-gradient(90deg,#34c759,#28a745); }
+
+    /* Badge y animaciones */
+    .floating-cart-button .badge { background: linear-gradient(90deg,#ff5e62,#ff9966); box-shadow: 0 4px 10px rgba(255,94,98,0.2); }
+
+    @keyframes pulseBadge {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.28); }
+      100% { transform: scale(1); }
+    }
+
+    .pulse { animation: pulseBadge 420ms ease; }
+
+    @keyframes itemIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .panel-items .cart-item { animation: itemIn 220ms ease; }
+
+    /* Overlay detrás del panel para cerrar al hacer clic fuera */
+    .panel-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.28);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.22s ease, visibility 0.22s ease;
+      z-index: 350;
+    }
+
+    .panel-overlay.show { opacity: 1; visibility: visible; }
+
+    /* Colores por categoría */
+    .cat-entradas { border-left-color: rgba(52,152,219,0.28); }
+    .cat-platos { border-left-color: rgba(46,204,113,0.28); }
+    .cat-acompanamientos { border-left-color: rgba(241,196,15,0.28); }
+    .cat-postres { border-left-color: rgba(155,89,182,0.28); }
+    .cat-bebidas { border-left-color: rgba(26,188,156,0.28); }
+
+    /* BOTÓN: ahora inline dentro del header para quedar alineado con .logout-btn */
+    .checkout {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 160px;
+      min-height: 44px;
+      max-width: 280px;
+      background-color: #28a745;
+      color: white;
+      border: none;
+      padding: 10px 14px;
+      font-size: 14px;
+      line-height: 1;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      z-index: 80;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      transition: background 0.25s ease;
+    }
+
+    .checkout:hover {
+      background-color: #218838;
+      /* Mantener la misma posición (no escalar ni mover) */
+      /* no transform para evitar movimiento */
+    }
+
+    /* Responsive: en pantallas pequeñas ocupar ancho completo debajo del header */
+    @media (max-width: 420px) {
+      .checkout {
+        position: fixed;
+        /* Mantenerlo también un poco más arriba en móvil */
+        top: calc(56px - 4px);
+        left: 50%;
+        transform: translateX(-50%);
+        width: calc(100% - 40px);
+        min-width: unset;
+        right: auto;
+      }
+      /* En móvil dejamos el botón de cerrar sesión con ancho automático para que no ocupe demasiado */
+      .logout-btn {
+        width: auto;
+        padding: 8px 10px;
+      }
+      /* En móvil mostramos el carrito embebido y ocultamos el botón/panel del carrito */
+      .cart { display: block; }
+      .floating-cart-button, .cart-panel { display: none; }
+    }
+
+    /* En pantallas medianas/grandes ocultamos el carrito embebido y mostramos el flotante */
+    @media (min-width: 421px) {
+      .cart { display: none; }
+      .floating-cart-button { display: inline-flex; }
+      .cart-panel { display: block; }
+    }
+
+    /* AVISO */
+    .aviso {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #b7791f;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 6px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      z-index: 100;
+      animation: fadeInOut 1.5s ease;
+    }
+
+    @keyframes fadeInOut {
+      0% {opacity: 0; transform: translate(-50%, 10px);}
+      10% {opacity: 1; transform: translate(-50%, 0);}
+      90% {opacity: 1;}
+      100% {opacity: 0; transform: translate(-50%, 10px);}
+    }
+
+    /* MODAL */
+    .modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal-content {
+      background: white;
+      padding: 18px;
+      border-radius: 10px;
+      width: 94%;
+      max-width: 720px;
+      text-align: left;
+      color: #333;
+    }
+
+    /* Estilos de factura dentro del modal */
+    .invoice {
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 14px;
+      color: #222;
+      width: 100%;
+    }
+
+    .invoice .inv-header {
+      display:flex; justify-content:space-between; align-items:flex-start; gap:12px;
+      border-bottom: 2px dashed rgba(0,0,0,0.06); padding-bottom:10px; margin-bottom:12px;
+    }
+
+    .inv-title { font-size:18px; font-weight:700; color:#b7791f; }
+    .inv-meta { text-align:right; font-size:13px; color:#666; }
+
+    .inv-customer { margin:10px 0; font-size:13px; color:#444; }
+
+    .inv-table { width:100%; border-collapse: collapse; margin-top:8px; }
+    .inv-table th, .inv-table td { padding:8px 10px; border-bottom:1px solid rgba(0,0,0,0.06); }
+    .inv-table th { text-align:left; background: rgba(183,121,31,0.03); color:#6b4a26; }
+    .inv-table td.right { text-align:right; }
+
+    .inv-summary { margin-top:12px; display:flex; justify-content:flex-end; gap:12px; align-items:center; }
+    .inv-summary .label { color:#666; }
+    .inv-summary .amount { font-weight:800; font-size:18px; color:#222; }
+
+    .invoice-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:14px; }
+    .btn-secondary { background:#eee; border:none; padding:8px 12px; border-radius:8px; cursor:pointer; }
+    .btn-primary { background: linear-gradient(90deg,#34c759,#28a745); color:white; border:none; padding:8px 12px; border-radius:8px; cursor:pointer; }
+
+    /* Impresión: mostrar sólo la factura */
+    @media print {
+      body * { visibility: hidden !important; }
+      .modal, .modal * { visibility: visible !important; }
+      .modal { position: static !important; top: auto !important; left: auto !important; }
+      .modal-content { box-shadow: none !important; max-width: 100% !important; }
+    }
+
+    /* Confirmación de eliminación (reutiliza estilo de modal) */
+    .confirm-modal .confirm-content {
+      background: white;
+      padding: 18px;
+      border-radius: 10px;
+      width: 90%;
+      max-width: 360px;
+      text-align: center;
+    }
+    .confirm-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 12px;
+    }
+    .confirm-actions button {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+    }
+    .confirm-no { background: #eee; }
+    .confirm-yes { background: #d9534f; color: white; }
+
+    /* LOGIN mejorado: tarjeta centrada y paleta cálida */
+    #login-screen .content {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      height: calc(95vh - 40px);
+      background: linear-gradient(180deg, rgba(183,121,31,0.06) 0%, transparent 40%);
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: linear-gradient(180deg,#ffffff,#fffdf8);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 18px 50px rgba(183,121,31,0.14);
+      border: 1px solid rgba(183,121,31,0.06);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 420ms ease, transform 420ms cubic-bezier(.2,.9,.2,1);
+    }
+
+    .brand {
+      display:flex; align-items:center; gap:12px; margin-bottom:8px;
+    }
+
+    .brand h1 { margin:0; font-size:22px; color:#b7791f; }
+    .subtitle { color:#6b4a26; margin:6px 0 16px; font-size:14px; }
+
+    .login-field { margin-bottom:12px; }
+    .login-field label { display:block; font-weight:700; color:#7a5a2a; margin-bottom:6px; }
+    .login-field input {
+      width:100%; padding:12px 14px; border-radius:10px; border:1px solid rgba(120,90,40,0.12);
+      background: linear-gradient(180deg,#fff,#fffaf6); font-size:14px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.6);
+    }
+    .login-field input:focus { outline: none; box-shadow: 0 6px 18px rgba(183,121,31,0.12); border-color:#d29a4a; }
+
+    .login-actions { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
+    .login-btn {
+      background: linear-gradient(90deg,#34c759,#28a745); color:white; border:none; padding:12px 14px; border-radius:10px; font-weight:700; cursor:pointer; font-size:15px;
+      box-shadow: 0 8px 20px rgba(40,167,69,0.12);
+    }
+    .login-btn:active { transform: translateY(1px); }
+
+    .small-note { text-align:center; font-size:13px; color:#8a6b3d; margin-top:10px; }
+
+    .error-msg { color: #d9534f; font-size: 13px; display: none; margin-top:6px; }
+
+    /* Inputs con icono */
+    .input-with-icon { position: relative; }
+    .input-with-icon .input-icon {
+      position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #b7791f; font-size: 16px; pointer-events: none;
+    }
+    .input-with-icon input { padding-left: 40px; }
+
+    /* clase que activa la animación de entrada de la tarjeta */
+    .login-card.enter { opacity: 1; transform: translateY(0); }
+
+    button {
+      transition: background 0.3s, transform 0.2s;
+    }
+
+    button:hover {
+      transform: scale(1.02);
+    }
+
+  </style>
+  <!-- Firebase (Realtime Database - compat) -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+  <script>
+    // TODO: reemplaza estos valores por la configuración de tu proyecto Firebase
+    const firebaseConfig = {
+      apiKey: "REPLACE_WITH_YOUR_API_KEY",
+      authDomain: "REPLACE_WITH_YOUR_PROJECT.firebaseapp.com",
+      databaseURL: "https://REPLACE_WITH_YOUR_PROJECT.firebaseio.com",
+      projectId: "REPLACE_WITH_YOUR_PROJECT",
+      storageBucket: "REPLACE_WITH_YOUR_PROJECT.appspot.com",
+      messagingSenderId: "REPLACE_WITH_SENDER_ID",
+      appId: "REPLACE_WITH_APP_ID"
+    };
+
+    try {
+      firebase.initializeApp(firebaseConfig);
+      // Realtime DB reference
+      var db = firebase.database();
+    } catch (e) {
+      console.warn('Firebase init failed (placeholder config?)', e);
+      var db = null;
+    }
+
+    function sendOrderToFirebase(order) {
+      if (!db) return Promise.reject(new Error('Firebase no inicializado'));
+      return db.ref('orders').push(order);
+    }
+  </script>
+</head>
+<body>
+
+  <!-- LOGIN -->
+  <div id="login-screen" class="screen active">
+    <div class="content">
+      <div class="login-card" role="form" aria-labelledby="brand-title">
+        <div class="brand">
+          <div class="logo" aria-hidden="true">🍽️</div>
+          <h1 id="brand-title">El Mediterráneo</h1>
+        </div>
+        <div class="subtitle">Tu experiencia mediterránea a un click</div>
+
+        <div class="login-field input-with-icon">
+          <label for="cedula">Número de Cédula</label>
+          <span class="input-icon" aria-hidden="true">🔢</span>
+          <input type="text" id="cedula" placeholder="000-000000-0000A" aria-describedby="error-cedula">
+          <p id="error-cedula" class="error-msg">Cédula inválida</p>
+        </div>
+
+        <div class="login-field input-with-icon">
+          <label for="email">Correo Electrónico</label>
+          <span class="input-icon" aria-hidden="true">✉️</span>
+          <input type="email" id="email" placeholder="ejemplo@correo.com" aria-describedby="error-email">
+          <p id="error-email" class="error-msg">Correo inválido</p>
+        </div>
+
+        <div class="login-field input-with-icon">
+          <label for="direccion">Dirección</label>
+          <span class="input-icon" aria-hidden="true">📍</span>
+          <input type="text" id="direccion" placeholder="Tu dirección" aria-describedby="error-direccion">
+          <p id="error-direccion" class="error-msg">Dirección demasiado corta</p>
+        </div>
+
+        <div class="login-actions">
+          <button id="login-btn" class="login-btn" onclick="iniciarSesion()">Entrar al Menú</button>
+          <div class="small-note">Inicia sesión para ver nuestro menú y hacer pedidos</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MENÚ -->
+  <div id="menu-screen" class="screen">
+    <header>
+      <div class="header-title">Bienvenido a El Mediterráneo</div>
+      <div class="header-actions">
+        <button class="logout-btn" onclick="cerrarSesion()">Cerrar Sesión</button>
+      </div>
+    </header>
+    <div class="content">
+
+      <div id="sections-bar" class="sections-bar"></div>
+
+      <div class="menu-section">
+        <h3 class="section-title">🥟 Entradas</h3>
+        <div class="menu-list" id="menu-entradas"></div>
+      </div>
+
+      <div class="menu-section">
+        <h3 class="section-title">🍛 Platos Fuertes</h3>
+        <div class="menu-list" id="menu-platos"></div>
+      </div>
+
+      <div class="menu-section">
+        <h3 class="section-title">🥗 Acompañamientos</h3>
+        <div class="menu-list" id="menu-acompanamientos"></div>
+      </div>
+
+      <div class="menu-section">
+        <h3 class="section-title">🍰 Postres</h3>
+        <div class="menu-list" id="menu-postres"></div>
+      </div>
+
+      <div class="menu-section">
+        <h3 class="section-title">🍹 Bebidas</h3>
+        <div class="menu-list" id="menu-bebidas"></div>
+      </div>
+
+      <div class="cart">
+        <h3>🛒 Tu Pedido</h3>
+        <div id="cart-items"></div>
+        <div class="total">Total: C$ <span id="total">0</span></div>
+      </div>
+
+    </div>
+    
+    <!-- BOTÓN FLOTANTE DEL CARRITO -->
+    <button class="floating-cart-button" id="floating-cart-button" aria-label="Abrir carrito">🛒
+      <span class="badge" id="cart-badge">0</span>
+    </button>
+
+    <!-- OVERLAY para cerrar el panel al hacer clic fuera -->
+    <div id="panel-overlay" class="panel-overlay" onclick="closeCartPanel()"></div>
+
+    <!-- PANEL LATERAL DEL CARRITO (SECCIÓN) -->
+    <div class="cart-panel" id="cart-panel" aria-hidden="true">
+      <div class="panel-header">
+        <h4>🛒 Tu Pedido</h4>
+        <button onclick="closeCartPanel()">Cerrar</button>
+      </div>
+      <div class="panel-items" id="panel-items"></div>
+        <div class="panel-footer">
+        <div class="floating-total">Total: C$ <span id="panel-total">0</span></div>
+        <button class="floating-checkout" onclick="checkout()">Realizar Pedido</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MODAL -->
+  <div id="modal" class="modal">
+    <div class="modal-content">
+      <div id="resumen-pedido"></div>
+      <div style="text-align:right; margin-top:8px;">
+        <button class="btn-secondary" onclick="cerrarModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRMAR ELIMINAR ÍTEM -->
+  <div id="confirm-modal" class="modal confirm-modal">
+    <div class="confirm-content">
+      <h3>¿Eliminar producto?</h3>
+      <p id="confirm-text">¿Deseas eliminar este producto del carrito?</p>
+      <div class="confirm-actions">
+        <button class="confirm-no" onclick="cancelRemove()">No</button>
+        <button class="confirm-yes" onclick="confirmRemoveYes()">Sí, eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const menu = {
+      entradas: [
+        { name: 'Tostones con hummus', price: 90, img: 'images/tostones.jpg' },
+        { name: 'Ceviche de pargo con aceitunas', price: 120, img: 'images/ceviche.jpg' },
+        { name: 'Brochetas de pollo al romero', price: 110, img: 'images/brochetas.jpg' }
+      ],
+      platos: [
+        { name: 'Paella nica del mar', price: 220, img: 'images/paella.jpg' },
+        { name: 'Filete de res al vino tinto con puré de yuca', price: 250, img: 'images/filete.jpg' },
+        { name: 'Moussaka tropical', price: 210, img: 'images/moussaka.jpg' },
+        { name: 'Pollo con banano maduro y almendras', price: 190, img: 'images/pollo.jpg' }
+      ],
+      acompanamientos: [
+        { name: 'Ensalada mediterránea con queso seco', price: 85, img: 'images/ensalada.jpg' },
+        { name: 'Papas al romero', price: 70, img: 'images/papas.jpg' },
+        { name: 'Pan pita con aceite de oliva', price: 60, img: 'images/panpita.jpg' }
+      ],
+      postres: [
+        { name: 'Baklava con miel de caña', price: 90, img: 'images/baklava.jpg' },
+        { name: 'Flan de coco', price: 70, img: 'images/flan.jpg' },
+        { name: 'Helado de café nica', price: 75, img: 'images/helado.jpg' }
+      ],
+      bebidas: [
+        { name: 'Sangría tropical', price: 80, img: 'images/sangria.jpg' },
+        { name: 'Vino blanco con maracuyá', price: 95, img: 'images/vino.jpg' },
+        { name: 'Té frío de menta', price: 45, img: 'images/te.jpg' }
+      ]
+    };
+
+    const loginScreen = document.getElementById('login-screen');
+    const menuScreen = document.getElementById('menu-screen');
+    const loginCard = document.querySelector('.login-card');
+    const loginBtn = document.getElementById('login-btn');
+    const cedulaInput = document.getElementById('cedula');
+    const emailInput = document.getElementById('email');
+    const direccionInput = document.getElementById('direccion');
+    const cartContainer = document.getElementById('cart-items');
+    const panelItems = document.getElementById('panel-items');
+    const panelTotalElement = document.getElementById('panel-total');
+    const totalElement = document.getElementById('total');
+    const cartPanel = document.getElementById('cart-panel');
+    const panelOverlay = document.getElementById('panel-overlay');
+    const floatingCartButton = document.getElementById('floating-cart-button');
+    const cartBadge = document.getElementById('cart-badge');
+    const modal = document.getElementById('modal');
+    const resumenPedido = document.getElementById('resumen-pedido');
+    let cart = JSON.parse(localStorage.getItem('cart')) || [];
+    const confirmModal = document.getElementById('confirm-modal');
+    let pendingRemove = null;
+
+    function iniciarSesion() {
+      const cedula = cedulaInput.value.trim();
+      const email = emailInput.value.trim();
+      const direccion = direccionInput.value.trim();
+      const cedulaPattern = /^\d{3}-\d{6}-\d{4}[A-Za-z]$/;
+      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+      // limpieza visual
+      document.querySelectorAll('.error-msg').forEach(e => e.style.display = 'none');
+
+      let valido = true;
+      if (!cedulaPattern.test(cedula)) { document.getElementById('error-cedula').style.display = 'block'; valido = false; }
+      if (!emailPattern.test(email)) { document.getElementById('error-email').style.display = 'block'; valido = false; }
+      if (direccion.length < 5) { document.getElementById('error-direccion').style.display = 'block'; valido = false; }
+
+      if (!valido) return;
+      loginScreen.classList.remove('active');
+      menuScreen.classList.add('active');
+      renderMenu();
+      renderCart();
+    }
+
+    // Validación en tiempo real
+    function validateLoginInputs() {
+      const cedulaVal = cedulaInput.value.trim();
+      const emailVal = emailInput.value.trim();
+      const direccionVal = direccionInput.value.trim();
+      const cedulaPattern = /^\d{3}-\d{6}-\d{4}[A-Za-z]$/;
+      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+      // cedula
+      const cedulaOk = cedulaPattern.test(cedulaVal);
+      document.getElementById('error-cedula').style.display = cedulaOk || cedulaVal.length === 0 ? 'none' : 'block';
+
+      // email
+      const emailOk = emailPattern.test(emailVal);
+      document.getElementById('error-email').style.display = emailOk || emailVal.length === 0 ? 'none' : 'block';
+
+      // direccion
+      const dirOk = direccionVal.length >= 5 || direccionVal.length === 0;
+      document.getElementById('error-direccion').style.display = dirOk ? 'none' : 'block';
+
+      // habilitar botón sólo si todos son correctos y no vacíos
+      if (cedulaOk && emailOk && direccionVal.length >= 5) loginBtn.removeAttribute('disabled');
+      else loginBtn.setAttribute('disabled', 'true');
+    }
+
+    // animación de entrada de la tarjeta
+    if (loginCard) {
+      setTimeout(() => loginCard.classList.add('enter'), 140);
+    }
+
+    // listeners
+    if (cedulaInput) cedulaInput.addEventListener('input', validateLoginInputs);
+    if (emailInput) emailInput.addEventListener('input', validateLoginInputs);
+    if (direccionInput) direccionInput.addEventListener('input', validateLoginInputs);
+
+    function cerrarSesion() {
+      cart = [];
+      localStorage.removeItem('cart');
+      renderCart();
+      menuScreen.classList.remove('active');
+      loginScreen.classList.add('active');
+    }
+
+    function renderMenu() {
+      const sections = ['entradas', 'platos', 'acompanamientos', 'postres', 'bebidas'];
+      sections.forEach(sec => {
+        const container = document.getElementById(`menu-${sec}`);
+        container.innerHTML = '';
+        menu[sec].forEach(item => {
+          const div = document.createElement('div');
+          div.classList.add('menu-item');
+          div.innerHTML = `
+            <img src="${item.img}" alt="${item.name}">
+            <div class="info">
+              <strong>${item.name}</strong>
+              <span>C$ ${item.price}</span>
+            </div>
+            <div class="actions">
+              <button onclick="addToCart('${item.name}', ${item.price})">Agregar</button>
+            </div>
+          `;
+          container.appendChild(div);
+        });
+      });
+      // después de renderizar los items, inicializar la barra de secciones
+      initSections();
+    }
+
+    function initSections() {
+      const sections = ['entradas', 'platos', 'acompanamientos', 'postres', 'bebidas'];
+      const labels = {
+        entradas: '🥟 Entradas',
+        platos: '🍛 Platos Fuertes',
+        acompanamientos: '🥗 Acompañamientos',
+        postres: '🍰 Postres',
+        bebidas: '🍹 Bebidas'
+      };
+      const bar = document.getElementById('sections-bar');
+      bar.innerHTML = '';
+      sections.forEach((sec, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'section-btn';
+        btn.textContent = labels[sec];
+        btn.onclick = () => showSection(sec);
+        if (idx === 0) btn.classList.add('active');
+        bar.appendChild(btn);
+      });
+      // mostrar la primera sección por defecto
+      showSection(sections[0]);
+    }
+
+    function showSection(sec) {
+      // botones
+      document.querySelectorAll('.section-btn').forEach(b => {
+        if (b.textContent.includes(sec) || b.textContent.toLowerCase().includes(sec)) {
+          b.classList.add('active');
+        } else {
+          b.classList.remove('active');
+        }
+      });
+      // secciones
+      document.querySelectorAll('.menu-section').forEach(ms => {
+        const list = ms.querySelector('.menu-list');
+        if (!list) return;
+        if (list.id === `menu-${sec}`) ms.classList.add('active');
+        else ms.classList.remove('active');
+      });
+    }
+
+    function addToCart(name, price) {
+      const existing = cart.find(i => i.name === name);
+      if (existing) existing.quantity++;
+      else cart.push({ name, price, quantity: 1 });
+      renderCart();
+      mostrarAviso(`${name} agregado al carrito`);
+      // efecto visual en la insignia del carrito
+      if (cartBadge) {
+        cartBadge.classList.add('pulse');
+        setTimeout(() => cartBadge.classList.remove('pulse'), 520);
+      }
+    }
+
+    function changeQty(name, delta) {
+      const item = cart.find(i => i.name === name);
+      if (!item) return;
+      // If decreasing from 1 to 0, request confirmation
+      if (delta === -1 && item.quantity === 1) {
+        pendingRemove = name;
+        showConfirmModal(name);
+        return;
+      }
+      item.quantity += delta;
+      if (item.quantity <= 0) cart = cart.filter(i => i.name !== name);
+      renderCart();
+    }
+
+    function renderCart() {
+      cartContainer.innerHTML = '';
+      if (panelItems) panelItems.innerHTML = '';
+      let total = 0;
+      cart.forEach(item => {
+        total += item.price * item.quantity;
+        const div = document.createElement('div');
+        div.classList.add('cart-item');
+        // Asignar clase de categoría si existe
+        const cat = getCategoryByName(item.name);
+        if (cat) div.classList.add(`cat-${cat}`);
+        div.innerHTML = `
+          <span class="name">${item.name}</span>
+          <div class="qty-controls">
+            <button onclick="changeQty('${item.name}', -1)">-</button>
+            <span>${item.quantity}</span>
+            <button onclick="changeQty('${item.name}', 1)">+</button>
+          </div>
+          <span class="subtotal">C$ ${(item.price * item.quantity).toFixed(2)}</span>
+        `;
+        cartContainer.appendChild(div);
+        // also add to floating cart (if present)
+        if (panelItems) {
+          const f = document.createElement('div');
+          f.classList.add('cart-item');
+          if (cat) f.classList.add(`cat-${cat}`);
+          f.innerHTML = `
+            <span class="name">${item.name}</span>
+            <div class="qty-controls">
+              <button onclick="changeQty('${item.name}', -1)">-</button>
+              <span>${item.quantity}</span>
+              <button onclick="changeQty('${item.name}', 1)">+</button>
+            </div>
+            <span class="subtotal">C$ ${(item.price * item.quantity).toFixed(2)}</span>
+          `;
+          panelItems.appendChild(f);
+        }
+      });
+      totalElement.textContent = total.toFixed(2);
+      if (panelTotalElement) panelTotalElement.textContent = total.toFixed(2);
+      if (cartBadge) cartBadge.textContent = cart.reduce((s,i) => s + i.quantity, 0) || '0';
+      localStorage.setItem('cart', JSON.stringify(cart));
+    }
+
+    function getCategoryByName(name) {
+      for (const key of Object.keys(menu)) {
+        const found = menu[key].find(it => it.name === name);
+        if (found) return key; // devuelve la clave de la sección (ej. 'entradas')
+      }
+      return null;
+    }
+
+    // Panel open/close handlers
+    function openCartPanel() {
+      if (!cartPanel) return;
+      cartPanel.classList.add('open');
+      cartPanel.setAttribute('aria-hidden', 'false');
+      if (panelOverlay) panelOverlay.classList.add('show');
+      // evitar scroll de fondo
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeCartPanel() {
+      if (!cartPanel) return;
+      cartPanel.classList.remove('open');
+      cartPanel.setAttribute('aria-hidden', 'true');
+      if (panelOverlay) panelOverlay.classList.remove('show');
+      document.body.style.overflow = '';
+    }
+
+    function showConfirmModal(name) {
+      const text = document.getElementById('confirm-text');
+      if (text) text.textContent = `¿Deseas eliminar "${name}" del carrito?`;
+      if (confirmModal) confirmModal.style.display = 'flex';
+    }
+
+    function cancelRemove() {
+      pendingRemove = null;
+      if (confirmModal) confirmModal.style.display = 'none';
+    }
+
+    function confirmRemoveYes() {
+      if (!pendingRemove) { if (confirmModal) confirmModal.style.display = 'none'; return; }
+      cart = cart.filter(i => i.name !== pendingRemove);
+      pendingRemove = null;
+      if (confirmModal) confirmModal.style.display = 'none';
+      renderCart();
+    }
+
+    function checkout() {
+      if (cart.length === 0) return mostrarAviso('Tu carrito está vacío');
+      const total = cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
+
+      // Datos cliente
+      const cedula = (document.getElementById('cedula') || {}).value || '';
+      const email = (document.getElementById('email') || {}).value || '';
+      const direccion = (document.getElementById('direccion') || {}).value || '';
+
+      const fecha = new Date();
+      const fechaStr = fecha.toLocaleString();
+      const invoiceNo = 'INV-' + String(fecha.getTime()).slice(-8);
+
+      // Construir tabla de items
+      let rows = '';
+      cart.forEach(it => {
+        const subtotal = (it.price * it.quantity).toFixed(2);
+        rows += `<tr>
+          <td>${it.quantity}</td>
+          <td>${it.name}</td>
+          <td class="right">C$ ${it.price.toFixed(2)}</td>
+          <td class="right">C$ ${subtotal}</td>
+        </tr>`;
+      });
+
+      const invoiceHtml = `
+        <div class="invoice">
+          <div class="inv-header">
+            <div>
+              <div class="inv-title">Factura - El Mediterráneo</div>
+              <div class="inv-customer">
+                <div><strong>Cédula:</strong> ${cedula || 'N/A'}</div>
+                <div><strong>Email:</strong> ${email || 'N/A'}</div>
+                <div><strong>Dirección:</strong> ${direccion || 'N/A'}</div>
+              </div>
+            </div>
+            <div class="inv-meta">
+              <div><strong>No.</strong> ${invoiceNo}</div>
+              <div><strong>Fecha:</strong> ${fechaStr}</div>
+            </div>
+          </div>
+
+          <table class="inv-table" aria-labelledby="invoice-table">
+            <thead>
+              <tr><th>Cant</th><th>Descripción</th><th class="right">Precio U.</th><th class="right">Subtotal</th></tr>
+            </thead>
+            <tbody>
+              ${rows}
+            </tbody>
+          </table>
+
+          <div class="inv-summary">
+            <div>
+              <div class="label">Total</div>
+              <div class="amount">C$ ${total.toFixed(2)}</div>
+            </div>
+          </div>
+
+            <div class="invoice-actions">
+            <button class="btn-secondary" onclick="cerrarModal()">Cerrar</button>
+            <button class="btn-primary" onclick="sendInvoice()">Enviar factura</button>
+          </div>
+        </div>
+      `;
+
+      resumenPedido.innerHTML = invoiceHtml;
+      modal.style.display = 'flex';
+
+      // Enviar pedido al administrador: preferir Firebase Realtime DB, fallback a localStorage
+      const order = {
+        id: invoiceNo,
+        fecha: fechaStr,
+        cliente: { cedula: cedula || null, email: email || null, direccion: direccion || null },
+        items: cart.map(i => ({ name: i.name, price: i.price, qty: i.quantity })),
+        total: total,
+        estado: 'Pendiente'
+      };
+
+      if (typeof sendOrderToFirebase === 'function' && window.db) {
+        sendOrderToFirebase(order).catch(err => {
+          console.warn('No se pudo enviar a Firebase, guardando localmente', err);
+          try {
+            const existing = JSON.parse(localStorage.getItem('orders') || '[]');
+            existing.push(order);
+            localStorage.setItem('orders', JSON.stringify(existing));
+          } catch (e) { console.error('No se pudo guardar el pedido localmente', e); }
+        });
+      } else {
+        try {
+          const existing = JSON.parse(localStorage.getItem('orders') || '[]');
+          existing.push(order);
+          localStorage.setItem('orders', JSON.stringify(existing));
+        } catch (e) { console.error('No se pudo guardar el pedido para admin', e); }
+      }
+
+      // limpiar carrito (persistencia ya actualizada después)
+      cart = [];
+      localStorage.removeItem('cart');
+      renderCart();
+
+      // cerrar panel si está abierto
+      if (typeof closeCartPanel === 'function') closeCartPanel();
+    }
+
+    function cerrarModal() { modal.style.display = 'none'; }
+
+    function sendInvoice() {
+      // Mostrar aviso formal al usuario y no abrir el diálogo de impresión
+      const msg = 'Su factura será enviada junto con su pedido en un plazo no mayor a 30 minutos. Gracias por su preferencia.';
+      // mostrar por más tiempo (ej. 3200ms)
+      mostrarAviso(msg, 3200);
+      // Cerrar modal después de que el usuario haya tenido tiempo de leer el aviso
+      setTimeout(() => {
+        cerrarModal();
+      }, 3200);
+    }
+
+    function mostrarAviso(msg) {
+      // mostrar aviso con duración opcional (ms)
+      const aviso = document.createElement('div');
+      aviso.classList.add('aviso');
+      aviso.textContent = msg;
+      document.body.appendChild(aviso);
+      // duración por defecto 1500ms si no se proporciona
+      const dur = (arguments.length > 1 && typeof arguments[1] === 'number') ? arguments[1] : 1500;
+      setTimeout(() => aviso.remove(), dur);
+    }
+
+    window.onload = () => {
+      renderCart();
+      if (floatingCartButton) floatingCartButton.addEventListener('click', openCartPanel);
+      // Inicializar comportamiento draggable
+      if (typeof initDraggable === 'function') initDraggable();
+    };
+
+    /* Draggable: permite mover el FAB por la pantalla y arrastrar el panel */
+    function initDraggable() {
+      // FAB draggable
+      if (floatingCartButton) {
+        // aplicar posición guardada
+        try {
+          const pos = JSON.parse(localStorage.getItem('fabPos'));
+          if (pos && typeof pos.left === 'number' && typeof pos.top === 'number') {
+            floatingCartButton.style.left = pos.left + 'px';
+            floatingCartButton.style.top = pos.top + 'px';
+            floatingCartButton.style.right = 'auto';
+            floatingCartButton.style.bottom = 'auto';
+          }
+        } catch(e) { /* ignore */ }
+
+        let dragging = false;
+        let offsetX = 0, offsetY = 0;
+
+        const onPointerDown = (ev) => {
+          // No impedir eventos por defecto para que los clicks sigan funcionando.
+          // Iniciamos arrastre, pero si el pointer no se mueve, el click seguirá ejecutándose.
+          dragging = true;
+          floatingCartButton.classList.add('dragging');
+          const rect = floatingCartButton.getBoundingClientRect();
+          offsetX = ev.clientX - rect.left;
+          offsetY = ev.clientY - rect.top;
+          window.addEventListener('pointermove', onPointerMove);
+          window.addEventListener('pointerup', onPointerUp);
+        };
+
+        const onPointerMove = (ev) => {
+          if (!dragging) return;
+          let left = ev.clientX - offsetX;
+          let top = ev.clientY - offsetY;
+          const pad = 8;
+          const bw = floatingCartButton.offsetWidth;
+          const bh = floatingCartButton.offsetHeight;
+          left = Math.max(pad, Math.min(window.innerWidth - bw - pad, left));
+          top = Math.max(pad, Math.min(window.innerHeight - bh - pad, top));
+          floatingCartButton.style.left = left + 'px';
+          floatingCartButton.style.top = top + 'px';
+          floatingCartButton.style.right = 'auto';
+          floatingCartButton.style.bottom = 'auto';
+        };
+
+        const onPointerUp = (ev) => {
+          if (!dragging) return;
+          dragging = false;
+          floatingCartButton.classList.remove('dragging');
+          window.removeEventListener('pointermove', onPointerMove);
+          window.removeEventListener('pointerup', onPointerUp);
+          // persistir posición
+          try {
+            const rect = floatingCartButton.getBoundingClientRect();
+            localStorage.setItem('fabPos', JSON.stringify({ left: Math.round(rect.left), top: Math.round(rect.top) }));
+          } catch(e) {}
+        };
+
+        floatingCartButton.addEventListener('pointerdown', onPointerDown);
+      }
+
+      // Panel drag (permitir mover panel por la pantalla)
+      if (cartPanel) {
+        const header = cartPanel.querySelector('.panel-header');
+        if (header) {
+          let draggingP = false;
+          let startX = 0, startY = 0, startLeft = 0, startTop = 0;
+
+          const onPDown = (ev) => {
+            // Si el objetivo es un botón u otro control, no iniciar arrastre (evita bloquear clicks en 'Cerrar')
+            if (ev.target.closest && ev.target.closest('button, a, input, textarea')) return;
+            draggingP = true;
+            // calcular posición actual del panel
+            const rect = cartPanel.getBoundingClientRect();
+            startX = ev.clientX;
+            startY = ev.clientY;
+            startLeft = rect.left;
+            startTop = rect.top;
+            // ensure panel uses left/top positioning
+            cartPanel.style.right = 'auto';
+            cartPanel.style.transform = 'none';
+            window.addEventListener('pointermove', onPMove);
+            window.addEventListener('pointerup', onPUp);
+          };
+
+          const onPMove = (ev) => {
+            if (!draggingP) return;
+            let dx = ev.clientX - startX;
+            let dy = ev.clientY - startY;
+            let newLeft = startLeft + dx;
+            let newTop = startTop + dy;
+            // limitar al viewport
+            const pw = cartPanel.offsetWidth;
+            const ph = cartPanel.offsetHeight;
+            newLeft = Math.max(6, Math.min(window.innerWidth - pw - 6, newLeft));
+            newTop = Math.max(6, Math.min(window.innerHeight - ph - 6, newTop));
+            cartPanel.style.left = newLeft + 'px';
+            cartPanel.style.top = newTop + 'px';
+          };
+
+          const onPUp = (ev) => {
+            if (!draggingP) return;
+            draggingP = false;
+            window.removeEventListener('pointermove', onPMove);
+            window.removeEventListener('pointerup', onPUp);
+          };
+
+          header.addEventListener('pointerdown', onPDown);
+        }
+      }
+    }
+
+  </script>
+</body>
+</html>
